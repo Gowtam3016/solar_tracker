@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --solar-glow: #fdb022;
+    --panel-bg: rgba(15, 22, 41, 0.85);
+    --panel-border: rgba(253, 176, 34, 0.15);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Inter', ui-sans-serif, system-ui;
+    background-color: #0a0e1a;
+    color: #e2e8f0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0f1629;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #fdb022;
+    border-radius: 3px;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-night-800 border border-night-600 rounded-2xl p-5 shadow-xl;
+    background: var(--panel-bg);
+    border-color: var(--panel-border);
+    backdrop-filter: blur(12px);
+  }
+
+  .panel-title {
+    @apply text-xs font-semibold uppercase tracking-widest text-solar-400 mb-4;
+  }
+
+  .badge-online {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-900/50 text-emerald-400 border border-emerald-700/50;
+  }
+
+  .badge-offline {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-900/50 text-red-400 border border-red-700/50;
+  }
+
+  .stat-value {
+    @apply text-3xl font-bold text-white font-mono;
+  }
+
+  .stat-label {
+    @apply text-xs text-slate-400 mt-1;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-night-700 transition-all duration-200;
+  }
+
+  .nav-link.active {
+    @apply text-solar-300 bg-solar-900/30 border border-solar-800/50;
+  }
+
+  .btn-primary {
+    @apply px-5 py-2.5 rounded-xl font-semibold text-sm bg-gradient-to-r from-solar-500 to-solar-600 text-white hover:from-solar-400 hover:to-solar-500 transition-all duration-200 shadow-lg;
+  }
+
+  .btn-secondary {
+    @apply px-5 py-2.5 rounded-xl font-semibold text-sm bg-night-700 text-slate-300 border border-night-600 hover:bg-night-600 hover:text-white transition-all duration-200;
+  }
+
+  .input-field {
+    @apply bg-night-700 border border-night-600 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-solar-500 focus:ring-1 focus:ring-solar-500/30 transition-all duration-200;
+  }
+
+  .mode-btn {
+    @apply flex-1 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 text-center cursor-pointer;
+  }
+
+  .mode-btn.selected {
+    @apply bg-solar-500 text-white shadow-lg;
+    box-shadow: 0 0 12px rgba(253, 176, 34, 0.4);
+  }
+
+  .mode-btn:not(.selected) {
+    @apply text-slate-400 hover:text-white;
+  }
+}
+
+/* Animated background */
+.bg-stars {
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.15) 0%, transparent 100%),
+    radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,0.10) 0%, transparent 100%),
+    radial-gradient(1px 1px at 80% 20%, rgba(255,255,255,0.08) 0%, transparent 100%),
+    radial-gradient(2px 2px at 40% 80%, rgba(253,176,34,0.06) 0%, transparent 100%);
+}
+
+/* Gauge arc */
+.gauge-arc {
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* LDR heat cell */
+.ldr-cell {
+  transition: all 0.5s ease;
+}
+
+/* Pulsing dot for live */
+@keyframes ping-slow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.5); }
+}
+.ping-slow {
+  animation: ping-slow 2s cubic-bezier(0.4,0,0.6,1) infinite;
+}
+
+/* Smooth tooltip */
+.recharts-tooltip-wrapper {
+  border-radius: 12px !important;
+  overflow: hidden;
+}

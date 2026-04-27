@@ -1,0 +1,26 @@
+# Node / Backend
+backend/node_modules/
+backend/.env
+backend/npm-debug.log*
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# ML
+ml/__pycache__/
+ml/*.pyc
+ml/solar_model.pkl
+ml/.venv/
+ml/venv/
+
+# System
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE
+.vscode/
+.idea/

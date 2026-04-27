@@ -1,0 +1,43 @@
+# render.yaml — Render.com Infrastructure-as-Code
+# Deploy all backend services by connecting this repo on Render
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  # ── 1. Node.js Backend ───────────────────────────────────────────────────────
+  - type: web
+    name: solar-tracker-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: singapore   # closest to India; change to 'oregon' for US
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: MONGO_URI
+        sync: false          # ← you'll paste this in Render dashboard (secret)
+      - key: ML_URL
+        fromService:
+          name: solar-tracker-ml
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+    healthCheckPath: /health
+    autoDeploy: true
+
+  # ── 2. Python FastAPI ML Service ─────────────────────────────────────────────
+  - type: web
+    name: solar-tracker-ml
+    runtime: docker
+    dockerfilePath: ./ml/Dockerfile
+    dockerContext: ./ml
+    plan: free
+    region: singapore
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: MODEL_PATH
+        value: /app/solar_model.pkl
+    healthCheckPath: /health
+    autoDeploy: true

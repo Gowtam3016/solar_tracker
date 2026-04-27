@@ -1,0 +1,133 @@
+# GitHub Actions — CI/CD Pipeline
+# Triggers on push to main branch
+# - Builds and tests lint
+# - Builds Docker images for backend + ML
+# - Deploys to Render.com on success
+
+name: CI/CD — SolarTrack Pro
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_BACKEND: ${{ github.repository }}/solar-backend
+  IMAGE_ML: ${{ github.repository }}/solar-ml
+  IMAGE_FRONTEND: ${{ github.repository }}/solar-frontend
+
+jobs:
+  # ── 1. Lint & Build Frontend ───────────────────────────────────────────────
+  frontend-check:
+    name: Frontend — Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install deps
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build (Vite)
+        working-directory: frontend
+        env:
+          VITE_SOCKET_URL: ${{ secrets.RENDER_BACKEND_URL }}
+        run: npm run build
+
+  # ── 2. Backend Docker Build ────────────────────────────────────────────────
+  backend-docker:
+    name: Backend — Docker Build & Push
+    runs-on: ubuntu-latest
+    needs: frontend-check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & Push Backend Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_BACKEND }}:latest
+
+  # ── 3. ML Docker Build ─────────────────────────────────────────────────────
+  ml-docker:
+    name: ML Service — Docker Build & Push
+    runs-on: ubuntu-latest
+    needs: frontend-check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & Push ML Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./ml
+          file: ./ml/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_ML }}:latest
+
+  # ── 4. Trigger Render Deploy ───────────────────────────────────────────────
+  deploy-render:
+    name: Deploy to Render.com
+    runs-on: ubuntu-latest
+    needs: [backend-docker, ml-docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Trigger Backend Deploy Hook
+        run: |
+          curl -s "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}" \
+            -X POST --fail-with-body
+
+      - name: Trigger ML Deploy Hook
+        run: |
+          curl -s "${{ secrets.RENDER_ML_DEPLOY_HOOK }}" \
+            -X POST --fail-with-body
+
+  # ── 5. Deploy Frontend to Vercel ──────────────────────────────────────────
+  deploy-vercel:
+    name: Deploy Frontend to Vercel
+    runs-on: ubuntu-latest
+    needs: frontend-check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Vercel
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          working-directory: ./frontend
+          vercel-args: "--prod"
